@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tính diện tích & chu vi hình chữ nhật (Callback + setTimeout)</title>
+  <!-- Sử dụng font nhẹ, có thể thay bằng font khác nếu muốn -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#f4f7fb;
+      --card:#ffffff;
+      --accent:#2563eb;
+      --muted:#6b7280;
+      --success:#10b981;
+      --danger:#ef4444;
+      --shadow: 0 6px 18px rgba(15,23,42,0.08);
+      --radius:12px;
+      font-family: 'Inter', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+
+    html,body { height:100%; margin:0; background:linear-gradient(180deg,#eef2ff 0%,var(--bg) 100%); color:#0f172a; }
+
+    .wrap {
+      max-width:820px;
+      margin:48px auto;
+      padding:28px;
+    }
+
+    .card {
+      background:var(--card);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:24px;
+    }
+
+    h2 {
+      margin:0 0 14px 0;
+      font-weight:600;
+      color:#0b1220;
+      font-size:1.25rem;
+    }
+
+    .form-grid{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:14px 20px;
+      margin-top:12px;
+      align-items:end;
+    }
+
+    label {
+      display:block;
+      font-size:0.9rem;
+      color:var(--muted);
+      margin-bottom:6px;
+    }
+
+    .field {
+      display:flex;
+      flex-direction:column;
+    }
+
+    input[type="number"]{
+      padding:10px 12px;
+      border-radius:8px;
+      border:1px solid #e6e9ef;
+      background:#fff;
+      font-size:1rem;
+      outline:none;
+      transition:box-shadow .15s, border-color .15s;
+    }
+    input[type="number"]:focus{
+      border-color:rgba(37,99,235,0.9);
+      box-shadow:0 0 0 4px rgba(37,99,235,0.08);
+    }
+
+    .actions {
+      display:flex;
+      gap:10px;
+      align-items:center;
+    }
+
+    button {
+      padding:10px 14px;
+      border-radius:8px;
+      border:0;
+      cursor:pointer;
+      font-weight:600;
+      font-size:0.95rem;
+    }
+
+    #calculateBtn {
+      background: linear-gradient(90deg,var(--accent),#3b82f6);
+      color:white;
+      box-shadow:0 6px 12px rgba(59,130,246,0.18);
+    }
+
+    #calculateBtn[disabled] {
+      opacity:0.55;
+      cursor:not-allowed;
+      box-shadow:none;
+    }
+
+    #clearBtn {
+      background:transparent;
+      border:1px solid #e6e9ef;
+      color:var(--muted);
+    }
+
+    .results {
+      display:flex;
+      gap:12px;
+      margin-top:18px;
+      flex-wrap:wrap;
+    }
+
+    .result-card {
+      background:linear-gradient(180deg,#ffffff,#fbfdff);
+      border-radius:10px;
+      padding:14px;
+      min-width:200px;
+      flex:1 1 220px;
+      border:1px solid #f1f5f9;
+    }
+
+    .result-title { font-size:0.85rem; color:var(--muted); margin:0 0 6px 0; }
+    .result-value { font-size:1.15rem; font-weight:700; color:#0b1220; margin:0; }
+
+    #timeoutMsg { color:var(--accent); margin-top:10px; font-size:0.95rem; }
+
+    @media (max-width:640px){
+      .form-grid{ grid-template-columns:1fr; }
+      .actions{ justify-content:space-between; width:100%; }
+      .wrap { margin:20px; padding:18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h2>Tính diện tích & chu vi hình chữ nhật</h2>
+
+      <div class="form-grid" aria-labelledby="formTitle">
+        <div class="field">
+          <label for="length">Chiều dài</label>
+          <input type="number" id="length" placeholder="Nhập chiều dài" min="0" step="any" inputmode="decimal" />
+        </div>
+
+        <div class="field">
+          <label for="width">Chiều rộng</label>
+          <input type="number" id="width" placeholder="Nhập chiều rộng" min="0" step="any" inputmode="decimal" />
+        </div>
+
+        <div class="actions" style="grid-column:1/-1;">
+          <div style="display:flex;gap:8px;">
+            <button id="calculateBtn" disabled>Tính toán</button>
+            <button id="clearBtn" type="button">Xóa</button>
+          </div>
+          <div style="margin-left:auto;color:var(--muted);font-size:0.9rem;">
+            Nhập giá trị ≥ 0
+          </div>
+        </div>
+      </div>
+
+      <div class="results" aria-live="polite">
+        <div class="result-card">
+          <p class="result-title">Diện tích</p>
+          <p id="area" class="result-value">—</p>
+        </div>
+        <div class="result-card">
+          <p class="result-title">Chu vi</p>
+          <p id="perimeter" class="result-value">—</p>
+        </div>
+      </div>
+
+      <p id="timeoutMsg" aria-hidden="false"></p>
+    </div>
+  </div>
+
+  <!-- Import file JS (không đổi) -->
+  <script src="callback-calculate-rec.js"></script>
+  <script src="settimeout.js"></script>
+
+  <script>
+    // Giao diện nhỏ: bật/tắt nút Tính toán và nút Xóa
+    (function(){
+      const len = document.getElementById('length');
+      const wid = document.getElementById('width');
+      const calc = document.getElementById('calculateBtn');
+      const clear = document.getElementById('clearBtn');
+      const areaEl = document.getElementById('area');
+      const periEl = document.getElementById('perimeter');
+      const timeoutMsg = document.getElementById('timeoutMsg');
+
+      function validValue(v){
+        return v !== '' && !isNaN(v) && Number(v) >= 0;
+      }
+
+      function updateState(){
+        const ok = validValue(len.value) && validValue(wid.value);
+        calc.disabled = !ok;
+      }
+
+      len.addEventListener('input', updateState);
+      wid.addEventListener('input', updateState);
+
+      clear.addEventListener('click', () => {
+        len.value = '';
+        wid.value = '';
+        areaEl.textContent = '—';
+        periEl.textContent = '—';
+        timeoutMsg.textContent = '';
+        calc.disabled = true;
+        len.focus();
+      });
+
+      // Nếu các script tính toán gán kết quả vào DOM IDs 'area'/'perimeter' thì sẽ hiển thị tự động.
+      // Thêm nhỏ: hiển thị thông báo khi settimeout.js báo trạng thái (nếu script đó cập nhật #timeoutMsg)
+      // Không can thiệp vào logic tính toán gốc.
+    })();
+  </script>
+</body>
+</html>
